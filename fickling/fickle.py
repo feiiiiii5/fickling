@@ -482,6 +482,14 @@ class MarkObject:
 
 
 class Opcode:
+    """Base class for a pickle opcode.
+
+    Unknown opcodes are rejected centrally: constructing ``Opcode`` with an
+    ``OpcodeInfo`` that has no registered subclass raises ``NotImplementedError``
+    rather than silently skipping the opcode. That fail-closed behaviour is what
+    lets callers treat decode errors as unsafe.
+    """
+
     name: str
     info: OpcodeInfo
 
@@ -2431,6 +2439,20 @@ class BinFloat(ConstantOpcode):
         return obj
 
 
+class Float(ConstantOpcode):
+    name = "FLOAT"
+    priority = BinFloat.priority + 1
+
+    @classmethod
+    def validate(cls, obj):
+        if not isinstance(obj, float):
+            raise ValueError(f"{cls.__name__} expects a float, but received {obj!r}")
+        return obj
+
+    def encode_body(self) -> bytes:
+        return f"{self.arg}\n".encode()
+
+
 class ShortBinBytes(DynamicLength, ConstantOpcode):
     name = "SHORT_BINBYTES"
     priority = Unicode.priority + 1
@@ -2489,6 +2511,10 @@ class BinBytes8(BinBytes):
     name = "BINBYTES8"
     priority = BinBytes.priority + 1
     length_bytes = 8
+
+
+class ByteArray8(BinBytes8):
+    name = "BYTEARRAY8"
 
 
 class Long1(ConstantInt):

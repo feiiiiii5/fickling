@@ -491,3 +491,13 @@ class TestInterpreter(TestCase):
             self.assertEqual(result, real_result)
         finally:
             copyreg.remove_extension("os.path", "join", 200)
+
+
+def test_float_opcode_round_trip():
+    pickled = Pickled.load(dumps(1.5, protocol=0))
+    assert get_result(pickled) == 1.5
+
+
+def test_bytearray8_opcode_round_trip():
+    pickled = Pickled.load(dumps(bytearray(b"abc"), protocol=5))
+    assert get_result(pickled) == b"abc"
